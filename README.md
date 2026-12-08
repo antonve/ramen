@@ -2,7 +2,7 @@
 
 A tiny, UI-less macOS window manager. No menu-bar icon, no settings UI, no config files.
 
-Press **`⌘⇧E`** to enter ramen mode for the focused window (auto-exits after 3 s of inactivity).
+Press **`⌥⌘E`** to enter ramen mode for the focused window (auto-exits after 3 s of inactivity).
 
 ## Keymap
 
@@ -14,7 +14,7 @@ Press **`⌘⇧E`** to enter ramen mode for the focused window (auto-exits after
 | `Space` or `Tab` | Fill usable screen | Exits |
 | `←` `→` `↑` `↓` | Nudge by one cell of a 6×4 grid (clamped to screen) | Stays open (resets 3 s timer) |
 | `Return` | Restore frame before Ramen first touched the window | Exits |
-| `Esc` or `⌘⇧E` | Leave mode | Exits |
+| `Esc` or `⌥⌘E` | Leave mode | Exits |
 
 ## First-time setup
 
