@@ -135,16 +135,15 @@ final class ModeController {
             return
         }
         rememberOriginalFrameIfNeeded(currentFrame, for: window)
-        let screens = NSScreen.screens
-        let displays: [CGRect]
-        if let primaryHeight = screens.first?.frame.maxY {
-            displays = screens.map { flipY($0.visibleFrame, primaryHeight: primaryHeight) }
-        } else {
-            displays = []
+        let primaryHeight = NSScreen.screens.first?.frame.maxY ?? 0
+        let displays: [Display] = NSScreen.screens.map {
+            (flipY($0.frame, primaryHeight: primaryHeight), flipY($0.visibleFrame, primaryHeight: primaryHeight))
         }
         let target = nudge(currentFrame, dx: dx, dy: dy, in: visibleAX, displays: displays)
         WindowAX.setFrame(target, of: window)
-        if let (newScreen, _) = screenInfo(for: target), newScreen != currentScreen {
+        // Read back: an app can refuse the move, and the HUD should stay with the window.
+        let landed = WindowAX.frame(of: window) ?? target
+        if let (newScreen, _) = screenInfo(for: landed), newScreen != currentScreen {
             hud.show(on: newScreen)
         }
         resetIdleTimer()
