@@ -124,7 +124,7 @@ final class ModeController {
         rememberOriginalFrameIfNeeded(currentFrame, for: window)
         let target = frame(for: layout, in: visibleAX)
         WindowAX.setFrame(target, of: window)
-        exitMode(reason: "layout")
+        resetIdleTimer()
     }
 
     private func applyNudge(dx: Int, dy: Int, to window: AXUIElement) {
