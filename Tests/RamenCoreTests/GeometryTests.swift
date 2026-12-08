@@ -181,6 +181,17 @@ struct GeometryTests {
         }
     }
 
+    @Test("adjacentDisplay finds the display touching the given side")
+    func adjacentDisplayLookup() {
+        let above: Display = (CGRect(x: 0, y: -1080, width: 1920, height: 1080), CGRect(x: 0, y: -1050, width: 1920, height: 1050))
+        let displays = [primary, portrait, above]
+        let leftHalf = frame(for: .leftHalf, in: primary.visible)
+        #expect(adjacentDisplay(to: leftHalf, dx: -1, dy: 0, in: primary.visible, displays: displays) == portrait.visible)
+        #expect(adjacentDisplay(to: leftHalf, dx: 1, dy: 0, in: primary.visible, displays: displays) == nil)
+        #expect(adjacentDisplay(to: leftHalf, dx: 0, dy: -1, in: primary.visible, displays: displays) == above.visible)
+        #expect(adjacentDisplay(to: leftHalf, dx: 1, dy: 0, in: portrait.visible, displays: displays) == primary.visible)
+    }
+
     @Test("bestScreenIndex prefers center containment, then largest intersection")
     func screenSelection() {
         let screens = [

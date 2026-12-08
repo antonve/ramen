@@ -11,6 +11,8 @@ final class ModeController {
     private var idleTimer: Timer?
     // shortcut: entries are never evicted for closed windows; prune on app termination if memory ever matters.
     private var originalFrames: [AXUIElement: CGRect] = [:]
+    // Where each window settled after its last layout; apps that snap their size (Terminal) miss the exact target.
+    private var placed: [AXUIElement: (layout: Layout, frame: CGRect)] = [:]
 
     func start() {
         hotKeys = HotKeyManager { [weak self] action in
@@ -116,15 +118,65 @@ final class ModeController {
 
     private func apply(layout: Layout, to window: AXUIElement) {
         guard let currentFrame = WindowAX.frame(of: window),
-              let (_, visibleAX) = screenInfo(for: currentFrame) else {
+              let (currentScreen, visibleAX) = screenInfo(for: currentFrame) else {
             NSSound.beep()
             exitMode(reason: "missing window")
             return
         }
         rememberOriginalFrameIfNeeded(currentFrame, for: window)
-        let target = frame(for: layout, in: visibleAX)
+        var visible = visibleAX
+        var layout = layout
+        // A half pressed again pushes the window to the next display, as the facing half.
+        if let (dx, dy, landing) = crossing(for: layout),
+           isPlaced(window, at: layout, frame: currentFrame, in: visibleAX),
+           let next = adjacentDisplay(to: currentFrame, dx: dx, dy: dy, in: visibleAX, displays: displaysAX()) {
+            visible = next
+            layout = landing
+        }
+        let target = frame(for: layout, in: visible)
         WindowAX.setFrame(target, of: window)
+        let landed = WindowAX.frame(of: window) ?? target
+        placed[window] = (layout, landed)
+        followHUD(from: currentScreen, to: landed)
+        if visible != visibleAX, landed != target {
+            // Apps size the window against the display it is leaving until the move settles; size it again after.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                WindowAX.setFrame(target, of: window)
+                self?.placed[window] = (layout, WindowAX.frame(of: window) ?? target)
+            }
+        }
         resetIdleTimer()
+    }
+
+    private func crossing(for layout: Layout) -> (dx: Int, dy: Int, landing: Layout)? {
+        switch layout {
+        case .leftHalf: return (-1, 0, .rightHalf)
+        case .rightHalf: return (1, 0, .leftHalf)
+        case .topHalf: return (0, -1, .bottomHalf)
+        case .bottomHalf: return (0, 1, .topHalf)
+        default: return nil
+        }
+    }
+
+    private func isPlaced(_ window: AXUIElement, at layout: Layout, frame current: CGRect, in visible: CGRect) -> Bool {
+        if let last = placed[window], last.layout == layout, last.frame == current { return true }
+        let target = frame(for: layout, in: visible)
+        return abs(current.minX - target.minX) <= 2 && abs(current.minY - target.minY) <= 2
+            && abs(current.maxX - target.maxX) <= 2 && abs(current.maxY - target.maxY) <= 2
+    }
+
+    private func displaysAX() -> [Display] {
+        let primaryHeight = NSScreen.screens.first?.frame.maxY ?? 0
+        return NSScreen.screens.map {
+            (flipY($0.frame, primaryHeight: primaryHeight), flipY($0.visibleFrame, primaryHeight: primaryHeight))
+        }
+    }
+
+    // Read back the landed frame: an app can refuse a move, and the HUD should stay with the window.
+    private func followHUD(from currentScreen: NSScreen, to landed: CGRect) {
+        if let (newScreen, _) = screenInfo(for: landed), newScreen != currentScreen {
+            hud.show(on: newScreen)
+        }
     }
 
     private func applyNudge(dx: Int, dy: Int, to window: AXUIElement) {
@@ -135,17 +187,9 @@ final class ModeController {
             return
         }
         rememberOriginalFrameIfNeeded(currentFrame, for: window)
-        let primaryHeight = NSScreen.screens.first?.frame.maxY ?? 0
-        let displays: [Display] = NSScreen.screens.map {
-            (flipY($0.frame, primaryHeight: primaryHeight), flipY($0.visibleFrame, primaryHeight: primaryHeight))
-        }
-        let target = nudge(currentFrame, dx: dx, dy: dy, in: visibleAX, displays: displays)
+        let target = nudge(currentFrame, dx: dx, dy: dy, in: visibleAX, displays: displaysAX())
         WindowAX.setFrame(target, of: window)
-        // Read back: an app can refuse the move, and the HUD should stay with the window.
-        let landed = WindowAX.frame(of: window) ?? target
-        if let (newScreen, _) = screenInfo(for: landed), newScreen != currentScreen {
-            hud.show(on: newScreen)
-        }
+        followHUD(from: currentScreen, to: WindowAX.frame(of: window) ?? target)
         resetIdleTimer()
     }
 
