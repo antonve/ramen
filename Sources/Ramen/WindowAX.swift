@@ -44,10 +44,7 @@ enum WindowAX {
             let app = AXUIElementCreateApplication(pid)
             var value: CFTypeRef?
             let result = AXUIElementCopyAttributeValue(app, enhancedUI, &value)
-            if result == .success,
-               let raw = value,
-               CFGetTypeID(raw) == CFBooleanGetTypeID(),
-               CFBooleanGetValue(raw as! CFBoolean) {
+            if result == .success, let raw = value, CFEqual(raw, kCFBooleanTrue) {
                 _ = AXUIElementSetAttributeValue(app, enhancedUI, kCFBooleanFalse)
                 enhancedApp = app
             }
