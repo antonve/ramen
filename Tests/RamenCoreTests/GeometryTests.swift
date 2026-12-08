@@ -156,6 +156,11 @@ struct GeometryTests {
         let low = CGRect(x: 2160, y: 1100, width: 400, height: 300)
         #expect(nudge(low, dx: 1, dy: 0, in: primary.visible, displays: [primary, far, middle])
             == CGRect(x: 2560, y: 780, width: 400, height: 300))
+
+        // Touching only at a corner does not count as beyond the edge.
+        let corner: Display = (CGRect(x: 2560, y: -1080, width: 1920, height: 1080), CGRect(x: 2560, y: -1050, width: 1920, height: 1050))
+        let flushRight = CGRect(x: 2160, y: 30, width: 400, height: 300)
+        #expect(nudge(flushRight, dx: 1, dy: 0, in: primary.visible, displays: [primary, corner]) == flushRight)
     }
 
     @Test("Nudge across displays prefers overlap, then the nearest display beside the window")
