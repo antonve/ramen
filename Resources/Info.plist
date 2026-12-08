@@ -6,6 +6,8 @@
     <string>en</string>
     <key>CFBundleExecutable</key>
     <string>Ramen</string>
+    <key>CFBundleIconFile</key>
+    <string>Ramen.icns</string>
     <key>CFBundleIdentifier</key>
     <string>be.antonve.ramen</string>
     <key>CFBundleInfoDictionaryVersion</key>
