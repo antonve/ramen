@@ -1,5 +1,7 @@
 # Ramen
 
+<img src="Resources/icon-256.png" width="128" alt="Ramen app icon: a window reflected in a bowl of ramen">
+
 A tiny, UI-less macOS window manager. No menu-bar icon, no settings UI, no config files.
 
 Press **`⌥⌘E`** to enter ramen mode for the focused window. Chain as many moves as you like; the mode exits on `Esc`, `⌥⌘E`, `Return`, or after 3 s without a layout or nudge key.

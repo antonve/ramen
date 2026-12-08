@@ -26,8 +26,9 @@ BIN_PATH="$(swift build -c release --show-bin-path)"
 
 APP=".build/Ramen.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_PATH/Ramen" "$APP/Contents/MacOS/Ramen"
+cp Resources/Ramen.icns "$APP/Contents/Resources/Ramen.icns"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 codesign --force --sign "Ramen Dev" "$APP"
