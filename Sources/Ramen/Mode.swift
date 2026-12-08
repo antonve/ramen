@@ -138,6 +138,13 @@ final class ModeController {
         let landed = WindowAX.frame(of: window) ?? target
         placed[window] = (layout, landed)
         followHUD(from: currentScreen, to: landed)
+        if visible != visibleAX, landed != target {
+            // Apps size the window against the display it is leaving until the move settles; size it again after.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                WindowAX.setFrame(target, of: window)
+                self?.placed[window] = (layout, WindowAX.frame(of: window) ?? target)
+            }
+        }
         resetIdleTimer()
     }
 
