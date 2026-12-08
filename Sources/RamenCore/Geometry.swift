@@ -133,12 +133,24 @@ private func swapAxes(_ r: CGRect) -> CGRect {
     CGRect(x: r.minY, y: r.minX, width: r.height, height: r.width)
 }
 
-/// Moves a window that is flush against the usable edge onto the display touching that edge,
-/// along x only (vertical moves swap axes first). Returns nil when the window should step instead.
-private func cross(_ frame: CGRect, forward: Bool, in visible: CGRect, displays: [Display]) -> CGRect? {
+/// The usable frame of the display touching the window's display on the `dx`/`dy` side, if any.
+/// With several, the one overlapping the window's span most wins, then the nearest beside it.
+public func adjacentDisplay(to frame: CGRect, dx: Int, dy: Int, in visible: CGRect, displays: [Display]) -> CGRect? {
+    if dx != 0 {
+        return touchingDisplay(frame, forward: dx > 0, in: visible, displays: displays)
+    }
+    return touchingDisplay(
+        swapAxes(frame),
+        forward: dy > 0,
+        in: swapAxes(visible),
+        displays: displays.map { (swapAxes($0.frame), swapAxes($0.visible)) }
+    ).map(swapAxes)
+}
+
+/// `adjacentDisplay` along x only.
+private func touchingDisplay(_ frame: CGRect, forward: Bool, in visible: CGRect, displays: [Display]) -> CGRect? {
     let tolerance: CGFloat = 1
-    guard abs((forward ? frame.maxX : frame.minX) - (forward ? visible.maxX : visible.minX)) <= tolerance,
-          let screen = displays.first(where: { $0.visible == visible })?.frame else { return nil }
+    guard let screen = displays.first(where: { $0.visible == visible })?.frame else { return nil }
     let screenEdge = forward ? screen.maxX : screen.minX
 
     // Signed overlap of two vertical spans: negative is the gap between them.
@@ -148,9 +160,14 @@ private func cross(_ frame: CGRect, forward: Bool, in visible: CGRect, displays:
     let touching = displays.filter {
         abs((forward ? $0.frame.minX : $0.frame.maxX) - screenEdge) <= tolerance && overlap($0.frame, screen) > 0
     }
-    guard let target = touching.max(by: { overlap($0.frame, frame) < overlap($1.frame, frame) })?.visible else {
-        return nil
-    }
+    return touching.max(by: { overlap($0.frame, frame) < overlap($1.frame, frame) })?.visible
+}
+
+/// Moves a window that is flush against the usable edge onto the display touching that edge,
+/// along x only (vertical moves swap axes first). Returns nil when the window should step instead.
+private func cross(_ frame: CGRect, forward: Bool, in visible: CGRect, displays: [Display]) -> CGRect? {
+    guard abs((forward ? frame.maxX : frame.minX) - (forward ? visible.maxX : visible.minX)) <= 1,
+          let target = touchingDisplay(frame, forward: forward, in: visible, displays: displays) else { return nil }
 
     let width = min(frame.width, target.width)
     let height = min(frame.height, target.height)
