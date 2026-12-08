@@ -24,7 +24,7 @@ enum HotKeyAction: UInt32 {
 
     var binding: (keyCode: Int, modifiers: Int) {
         switch self {
-        case .toggleMode: return (kVK_ANSI_E, cmdKey | shiftKey)
+        case .toggleMode: return (kVK_ANSI_E, cmdKey | optionKey)  // ⌥⌘E survives a ⌘⇄⌥ swap (e.g. Karabiner on PC keyboards)
         case .leftThird: return (kVK_ANSI_1, 0)
         case .middleThird: return (kVK_ANSI_2, 0)
         case .rightThird: return (kVK_ANSI_3, 0)
