@@ -17,7 +17,7 @@ public struct UnitRect: Equatable, Sendable {
     }
 }
 
-public enum Layout: Equatable, Sendable, CaseIterable {
+public enum Layout: Equatable, Sendable {
     case leftThird
     case middleThird
     case rightThird

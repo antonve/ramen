@@ -6,8 +6,14 @@ S="${RAMEN_SIGNING_DIR:-$HOME/.config/ramen/signing}"
 mkdir -p "$S"
 chmod 700 "$S"
 
-if [ -e "$S/ramen-dev.p12" ]; then
-    echo "$S/ramen-dev.p12 already exists; not overwriting" >&2
+if [ -e "$S/ramen-dev.p12" ] || [ -e "$S/ramen-dev.passphrase" ]; then
+    echo "Signing files already exist in $S; reuse the shared identity from 1Password instead." >&2
+    exit 1
+fi
+
+identities="$(security find-identity -p codesigning)"
+if [[ "$identities" == *'"Ramen Dev"'* ]]; then
+    echo "Signing identity \"Ramen Dev\" already exists in keychain; reuse the shared identity from 1Password instead." >&2
     exit 1
 fi
 

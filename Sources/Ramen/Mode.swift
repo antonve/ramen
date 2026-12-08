@@ -9,6 +9,7 @@ final class ModeController {
     private var hotKeys: HotKeyManager?
     private var activeWindow: AXUIElement?
     private var idleTimer: Timer?
+    // shortcut: entries are never evicted for closed windows; prune on app termination if memory ever matters.
     private var originalFrames: [AXUIElement: CGRect] = [:]
 
     func start() {
@@ -37,7 +38,7 @@ final class ModeController {
         case .escape:
             exitMode(reason: "escape")
         case .restore:
-            if let original = originalFrames.removeValue(forKey: window) {
+            if let original = originalFrames[window] {
                 WindowAX.setFrame(original, of: window)
             }
             exitMode(reason: "restore")

@@ -70,16 +70,6 @@ final class HotKeyManager {
         toggleHotKeyRef = register(.toggleMode)
     }
 
-    deinit {
-        unregisterModeHotKeys()
-        if let ref = toggleHotKeyRef {
-            _ = UnregisterEventHotKey(ref)
-        }
-        if let handler = eventHandlerRef {
-            _ = RemoveEventHandler(handler)
-        }
-    }
-
     func registerModeHotKeys() {
         guard modeHotKeyRefs.isEmpty else { return }
         for action in HotKeyAction.modeActions {

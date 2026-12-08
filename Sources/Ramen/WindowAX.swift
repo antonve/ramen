@@ -13,7 +13,6 @@ enum WindowAX {
     }
 
     static func focusedWindow() -> AXUIElement? {
-        guard isTrusted() else { return nil }
         guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
 
@@ -38,6 +37,27 @@ enum WindowAX {
     }
 
     static func setFrame(_ rect: CGRect, of window: AXUIElement) {
+        let enhancedUI = "AXEnhancedUserInterface" as CFString
+        var enhancedApp: AXUIElement?
+        var pid: pid_t = 0
+        if AXUIElementGetPid(window, &pid) == .success {
+            let app = AXUIElementCreateApplication(pid)
+            var value: CFTypeRef?
+            let result = AXUIElementCopyAttributeValue(app, enhancedUI, &value)
+            if result == .success,
+               let raw = value,
+               CFGetTypeID(raw) == CFBooleanGetTypeID(),
+               CFBooleanGetValue(raw as! CFBoolean) {
+                _ = AXUIElementSetAttributeValue(app, enhancedUI, kCFBooleanFalse)
+                enhancedApp = app
+            }
+        }
+        defer {
+            if let app = enhancedApp {
+                _ = AXUIElementSetAttributeValue(app, enhancedUI, kCFBooleanTrue)
+            }
+        }
+
         var size = rect.size
         var origin = rect.origin
 
