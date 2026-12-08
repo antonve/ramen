@@ -98,6 +98,78 @@ struct GeometryTests {
         #expect(nudge(oversized, dx: 1, dy: 1, in: visible).origin == CGPoint(x: 100, y: 40))
     }
 
+    @Test("Nudge crosses to adjacent display when flush against the edge")
+    func nudgeAcrossDisplays() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        let right = CGRect(x: 1440, y: 25, width: 1920, height: 1055)
+        let left = CGRect(x: -1920, y: 25, width: 1920, height: 1055)
+
+        // Flush right with a display to the right
+        let flushRight = CGRect(x: 1040, y: 200, width: 400, height: 300)
+        #expect(
+            nudge(flushRight, dx: 1, dy: 0, in: primary, displays: [primary, right])
+                == CGRect(x: 1440, y: 200, width: 400, height: 300)
+        )
+
+        // Flush left with a display to the left at negative x
+        let flushLeft = CGRect(x: 0, y: 200, width: 400, height: 300)
+        #expect(
+            nudge(flushLeft, dx: -1, dy: 0, in: primary, displays: [primary, left])
+                == CGRect(x: -400, y: 200, width: 400, height: 300)
+        )
+
+        // Not flush: steps and clamps within current display, ignoring other displays
+        let notFlush = CGRect(x: 850, y: 200, width: 300, height: 200)
+        let visible1200 = CGRect(x: 0, y: 25, width: 1200, height: 800)
+        let right1200 = CGRect(x: 1200, y: 25, width: 1920, height: 1055)
+        #expect(
+            nudge(notFlush, dx: 1, dy: 0, in: visible1200, displays: [visible1200, right1200])
+                == CGRect(x: 900, y: 200, width: 300, height: 200)
+        )
+
+        // Flush right with no display to the right: remains clamped
+        #expect(
+            nudge(flushRight, dx: 1, dy: 0, in: primary, displays: [primary, left])
+                == flushRight
+        )
+    }
+
+    @Test("Nudge across displays caps size to smaller target and keeps frame inside")
+    func nudgeAcrossToSmallerDisplay() {
+        let primary = CGRect(x: 0, y: 25, width: 1920, height: 1055)
+        let smallerRight = CGRect(x: 1920, y: 100, width: 800, height: 600)
+        let window = CGRect(x: 920, y: 200, width: 1000, height: 800)
+
+        let result = nudge(window, dx: 1, dy: 0, in: primary, displays: [primary, smallerRight])
+        #expect(result == CGRect(x: 1920, y: 100, width: 800, height: 600))
+        #expect(smallerRight.contains(result))
+    }
+
+    @Test("Nudge crosses vertically to a display above at negative y")
+    func nudgeAcrossDisplayAbove() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        let above = CGRect(x: 0, y: -875, width: 1920, height: 875)
+        let flushTop = CGRect(x: 200, y: 25, width: 400, height: 300)
+
+        #expect(
+            nudge(flushTop, dx: 0, dy: -1, in: primary, displays: [primary, above])
+                == CGRect(x: 200, y: -300, width: 400, height: 300)
+        )
+    }
+
+    @Test("Nudge across displays picks candidate overlapping perpendicular span")
+    func nudgeAcrossPicksOverlappingCandidate() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 1055)
+        let upperRight = CGRect(x: 1440, y: 0, width: 1280, height: 500)
+        let lowerRight = CGRect(x: 1440, y: 500, width: 1280, height: 580)
+        let flushRight = CGRect(x: 1040, y: 650, width: 400, height: 300)
+
+        #expect(
+            nudge(flushRight, dx: 1, dy: 0, in: primary, displays: [primary, upperRight, lowerRight])
+                == CGRect(x: 1440, y: 650, width: 400, height: 300)
+        )
+    }
+
     @Test("bestScreenIndex prefers center containment, then largest intersection")
     func screenSelection() {
         let screens = [

@@ -84,7 +84,36 @@ public func flipY(_ rect: CGRect, primaryHeight: CGFloat) -> CGRect {
     )
 }
 
-public func nudge(_ frame: CGRect, dx: Int, dy: Int, in visible: CGRect) -> CGRect {
+public func nudge(
+    _ frame: CGRect,
+    dx: Int,
+    dy: Int,
+    in visible: CGRect,
+    displays: [CGRect] = []
+) -> CGRect {
+    if let target = adjacentDisplay(for: frame, dx: dx, dy: dy, in: visible, displays: displays) {
+        let width = min(frame.width, target.width)
+        let height = min(frame.height, target.height)
+
+        let x: CGFloat
+        let y: CGFloat
+        if dx > 0 {
+            x = target.minX
+            y = min(max(frame.minY, target.minY), target.maxY - height)
+        } else if dx < 0 {
+            x = target.maxX - width
+            y = min(max(frame.minY, target.minY), target.maxY - height)
+        } else if dy > 0 {
+            x = min(max(frame.minX, target.minX), target.maxX - width)
+            y = target.minY
+        } else {
+            x = min(max(frame.minX, target.minX), target.maxX - width)
+            y = target.maxY - height
+        }
+
+        return CGRect(x: x, y: y, width: width, height: height)
+    }
+
     let stepX = (visible.width / 6.0).rounded()
     let stepY = (visible.height / 4.0).rounded()
 
@@ -106,6 +135,84 @@ public func nudge(_ frame: CGRect, dx: Int, dy: Int, in visible: CGRect) -> CGRe
     }
 
     return CGRect(x: clampedX, y: clampedY, width: frame.width, height: frame.height)
+}
+
+private func adjacentDisplay(
+    for frame: CGRect,
+    dx: Int,
+    dy: Int,
+    in visible: CGRect,
+    displays: [CGRect]
+) -> CGRect? {
+    let tolerance: CGFloat = 1
+    let isHorizontal = dx != 0 && dy == 0
+    let isVertical = dy != 0 && dx == 0
+    guard isHorizontal || isVertical else { return nil }
+
+    let isFlush: Bool
+    if dx > 0 {
+        isFlush = frame.maxX >= visible.maxX - tolerance
+    } else if dx < 0 {
+        isFlush = frame.minX <= visible.minX + tolerance
+    } else if dy > 0 {
+        isFlush = frame.maxY >= visible.maxY - tolerance
+    } else {
+        isFlush = frame.minY <= visible.minY + tolerance
+    }
+    guard isFlush else { return nil }
+
+    var bestTarget: CGRect?
+    var bestOverlap: CGFloat = -1
+    var bestMoveGap: CGFloat = .infinity
+    var bestPerpGap: CGFloat = .infinity
+
+    for other in displays {
+        guard other != visible, !other.isEmpty else { continue }
+
+        let moveGap: CGFloat
+        let overlap: CGFloat
+        let perpGap: CGFloat
+
+        if dx > 0 {
+            guard other.minX >= visible.maxX - tolerance else { continue }
+            moveGap = max(0, other.minX - visible.maxX)
+            overlap = max(0, min(frame.maxY, other.maxY) - max(frame.minY, other.minY))
+            perpGap = max(0, max(frame.minY - other.maxY, other.minY - frame.maxY))
+        } else if dx < 0 {
+            guard other.maxX <= visible.minX + tolerance else { continue }
+            moveGap = max(0, visible.minX - other.maxX)
+            overlap = max(0, min(frame.maxY, other.maxY) - max(frame.minY, other.minY))
+            perpGap = max(0, max(frame.minY - other.maxY, other.minY - frame.maxY))
+        } else if dy > 0 {
+            guard other.minY >= visible.maxY - tolerance else { continue }
+            moveGap = max(0, other.minY - visible.maxY)
+            overlap = max(0, min(frame.maxX, other.maxX) - max(frame.minX, other.minX))
+            perpGap = max(0, max(frame.minX - other.maxX, other.minX - frame.maxX))
+        } else {
+            guard other.maxY <= visible.minY + tolerance else { continue }
+            moveGap = max(0, visible.minY - other.maxY)
+            overlap = max(0, min(frame.maxX, other.maxX) - max(frame.minX, other.minX))
+            perpGap = max(0, max(frame.minX - other.maxX, other.minX - frame.maxX))
+        }
+
+        let isBetter: Bool
+        if overlap != bestOverlap {
+            isBetter = overlap > bestOverlap
+        } else if moveGap != bestMoveGap {
+            isBetter = moveGap < bestMoveGap
+        } else {
+            isBetter = perpGap < bestPerpGap
+        }
+
+        if isBetter {
+            bestTarget = other
+            bestOverlap = overlap
+            bestMoveGap = moveGap
+            bestPerpGap = perpGap
+        }
+    }
+
+    return bestTarget
 }
 
 public func bestScreenIndex(for windowFrame: CGRect, screenFrames: [CGRect]) -> Int? {
