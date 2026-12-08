@@ -4,6 +4,8 @@
 
 A tiny, UI-less macOS window manager. No menu-bar icon, no settings UI, no config files.
 
+**Why "Ramen"?** It's a bilingual pun. In Dutch, *ramen* means "windows" (plural of *raam*), which is what this app moves around. In Japanese, ラーメン is the noodle soup. Hence the icon: a window reflected in a bowl of ramen.
+
 Press **`⌥⌘E`** to enter ramen mode for the focused window. Chain as many moves as you like; the mode exits on `Esc`, `⌥⌘E`, `Return`, or after 3 s without a layout or nudge key.
 
 ## Keymap
