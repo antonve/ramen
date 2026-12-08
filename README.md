@@ -1,3 +1,34 @@
 # Ramen
 
-A tiny macOS window manager.
+A tiny, UI-less macOS window manager. No menu-bar icon, no settings UI, no config files.
+
+Press **`⌘⇧E`** to enter ramen mode for the focused window (auto-exits after 3 s of inactivity).
+
+## Keymap
+
+| Key | Action | Mode after |
+|---|---|---|
+| `1` `2` `3` | Left / middle / right third (full height) | Exits |
+| `⇧1` `⇧2` `⇧3` | Top / middle / bottom third (full width) | Exits |
+| `⌘←` `⌘→` `⌘↑` `⌘↓` | Left / right / top / bottom half | Exits |
+| `Space` or `Tab` | Fill usable screen | Exits |
+| `←` `→` `↑` `↓` | Nudge by one cell of a 6×4 grid (clamped to screen) | Stays open (resets 3 s timer) |
+| `Return` | Restore frame before Ramen first touched the window | Exits |
+| `Esc` or `⌘⇧E` | Leave mode | Exits |
+
+## First-time setup
+
+1. Install Apple Command Line Tools (`xcode-select --install`).
+2. Copy `ramen-dev.p12` and `ramen-dev.passphrase` from 1Password into `~/.config/ramen/signing/` (directory mode `700`, files mode `600`).
+   - Only if no shared signing identity exists yet, generate one with `scripts/make-cert.sh` and save both files to 1Password.
+3. Build, sign, install, and launch:
+   ```sh
+   scripts/install.sh
+   ```
+4. Grant Accessibility permission in **System Settings → Privacy & Security → Accessibility → Ramen**.
+
+## Everyday commands
+
+- **Update:** `git pull && scripts/install.sh`
+- **Quit:** `pkill -x Ramen`
+- **Test:** `scripts/test.sh`

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+umask 077
+S="${RAMEN_SIGNING_DIR:-$HOME/.config/ramen/signing}"
+mkdir -p "$S"
+chmod 700 "$S"
+
+if [ -e "$S/ramen-dev.p12" ]; then
+    echo "$S/ramen-dev.p12 already exists; not overwriting" >&2
+    exit 1
+fi
+
+/usr/bin/openssl rand -base64 24 > "$S/ramen-dev.passphrase"
+
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+
+cat > "$T/cert.cnf" <<'EOF'
+[req]
+distinguished_name = dn
+x509_extensions = ext
+prompt = no
+[dn]
+CN = Ramen Dev
+[ext]
+basicConstraints = critical,CA:false
+keyUsage = critical,digitalSignature
+extendedKeyUsage = critical,codeSigning
+subjectKeyIdentifier = hash
+EOF
+
+/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes \
+    -keyout "$T/key.pem" -out "$T/cert.pem" \
+    -days 3650 -config "$T/cert.cnf"
+
+/usr/bin/openssl pkcs12 -export \
+    -inkey "$T/key.pem" -in "$T/cert.pem" \
+    -name "Ramen Dev" -out "$S/ramen-dev.p12" \
+    -passout file:"$S/ramen-dev.passphrase"
+
+chmod 600 "$S/ramen-dev.p12" "$S/ramen-dev.passphrase"
+
+echo "Created signing identity in $S:"
+echo "  $S/ramen-dev.p12"
+echo "  $S/ramen-dev.passphrase"
+echo "Store both files in 1Password and copy them to this directory on each Mac."
