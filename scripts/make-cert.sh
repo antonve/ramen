@@ -17,10 +17,10 @@ if [[ "$identities" == *'"Ramen Dev"'* ]]; then
     exit 1
 fi
 
-/usr/bin/openssl rand -base64 24 > "$S/ramen-dev.passphrase"
-
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
+
+/usr/bin/openssl rand -base64 24 > "$T/ramen-dev.passphrase"
 
 cat > "$T/cert.cnf" <<'EOF'
 [req]
@@ -42,9 +42,11 @@ EOF
 
 /usr/bin/openssl pkcs12 -export \
     -inkey "$T/key.pem" -in "$T/cert.pem" \
-    -name "Ramen Dev" -out "$S/ramen-dev.p12" \
-    -passout file:"$S/ramen-dev.passphrase"
+    -name "Ramen Dev" -out "$T/ramen-dev.p12" \
+    -passout file:"$T/ramen-dev.passphrase"
 
+# Move into place only after export succeeds, so a failed run leaves nothing behind.
+mv "$T/ramen-dev.p12" "$T/ramen-dev.passphrase" "$S/"
 chmod 600 "$S/ramen-dev.p12" "$S/ramen-dev.passphrase"
 
 echo "Created signing identity in $S:"

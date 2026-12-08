@@ -35,6 +35,10 @@ codesign --verify "$APP"
 
 pkill -x Ramen || true
 for _ in $(seq 20); do pgrep -x Ramen >/dev/null || break; sleep 0.1; done
+if pgrep -x Ramen >/dev/null; then
+    echo "Ramen did not exit; not replacing the running app." >&2
+    exit 1
+fi
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/Ramen.app"
 cp -R "$APP" "$HOME/Applications/Ramen.app"
