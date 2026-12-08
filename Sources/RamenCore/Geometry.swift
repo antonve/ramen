@@ -84,7 +84,28 @@ public func flipY(_ rect: CGRect, primaryHeight: CGFloat) -> CGRect {
     )
 }
 
-public func nudge(_ frame: CGRect, dx: Int, dy: Int, in visible: CGRect) -> CGRect {
+/// A display's full frame and usable frame, in the same coordinates as the window.
+public typealias Display = (frame: CGRect, visible: CGRect)
+
+public func nudge(
+    _ frame: CGRect,
+    dx: Int,
+    dy: Int,
+    in visible: CGRect,
+    displays: [Display] = []
+) -> CGRect {
+    if dx != 0, let moved = cross(frame, forward: dx > 0, in: visible, displays: displays) {
+        return moved
+    }
+    if dy != 0, let moved = cross(
+        swapAxes(frame),
+        forward: dy > 0,
+        in: swapAxes(visible),
+        displays: displays.map { (swapAxes($0.frame), swapAxes($0.visible)) }
+    ) {
+        return swapAxes(moved)
+    }
+
     let stepX = (visible.width / 6.0).rounded()
     let stepY = (visible.height / 4.0).rounded()
 
@@ -106,6 +127,39 @@ public func nudge(_ frame: CGRect, dx: Int, dy: Int, in visible: CGRect) -> CGRe
     }
 
     return CGRect(x: clampedX, y: clampedY, width: frame.width, height: frame.height)
+}
+
+private func swapAxes(_ r: CGRect) -> CGRect {
+    CGRect(x: r.minY, y: r.minX, width: r.height, height: r.width)
+}
+
+/// Moves a window that is flush against the usable edge onto the display touching that edge,
+/// along x only (vertical moves swap axes first). Returns nil when the window should step instead.
+private func cross(_ frame: CGRect, forward: Bool, in visible: CGRect, displays: [Display]) -> CGRect? {
+    let tolerance: CGFloat = 1
+    guard abs((forward ? frame.maxX : frame.minX) - (forward ? visible.maxX : visible.minX)) <= tolerance,
+          let screen = displays.first(where: { $0.visible == visible })?.frame else { return nil }
+    let screenEdge = forward ? screen.maxX : screen.minX
+
+    // Signed overlap of two vertical spans: negative is the gap between them.
+    func overlap(_ a: CGRect, _ b: CGRect) -> CGFloat { min(a.maxY, b.maxY) - max(a.minY, b.minY) }
+
+    // Only displays touching this edge qualify, so a display further along never beats the adjacent one.
+    let touching = displays.filter {
+        abs((forward ? $0.frame.minX : $0.frame.maxX) - screenEdge) <= tolerance && overlap($0.frame, screen) > 0
+    }
+    guard let target = touching.max(by: { overlap($0.frame, frame) < overlap($1.frame, frame) })?.visible else {
+        return nil
+    }
+
+    let width = min(frame.width, target.width)
+    let height = min(frame.height, target.height)
+    return CGRect(
+        x: forward ? target.minX : target.maxX - width,
+        y: min(max(frame.minY, target.minY), target.maxY - height),
+        width: width,
+        height: height
+    )
 }
 
 public func bestScreenIndex(for windowFrame: CGRect, screenFrames: [CGRect]) -> Int? {

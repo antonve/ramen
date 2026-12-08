@@ -129,14 +129,23 @@ final class ModeController {
 
     private func applyNudge(dx: Int, dy: Int, to window: AXUIElement) {
         guard let currentFrame = WindowAX.frame(of: window),
-              let (_, visibleAX) = screenInfo(for: currentFrame) else {
+              let (currentScreen, visibleAX) = screenInfo(for: currentFrame) else {
             NSSound.beep()
             exitMode(reason: "missing window")
             return
         }
         rememberOriginalFrameIfNeeded(currentFrame, for: window)
-        let target = nudge(currentFrame, dx: dx, dy: dy, in: visibleAX)
+        let primaryHeight = NSScreen.screens.first?.frame.maxY ?? 0
+        let displays: [Display] = NSScreen.screens.map {
+            (flipY($0.frame, primaryHeight: primaryHeight), flipY($0.visibleFrame, primaryHeight: primaryHeight))
+        }
+        let target = nudge(currentFrame, dx: dx, dy: dy, in: visibleAX, displays: displays)
         WindowAX.setFrame(target, of: window)
+        // Read back: an app can refuse the move, and the HUD should stay with the window.
+        let landed = WindowAX.frame(of: window) ?? target
+        if let (newScreen, _) = screenInfo(for: landed), newScreen != currentScreen {
+            hud.show(on: newScreen)
+        }
         resetIdleTimer()
     }
 
