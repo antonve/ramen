@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import ApplicationServices
 import RamenCore
 
@@ -45,17 +46,17 @@ final class ModeController {
             }
             exitMode(reason: "restore")
         case .leftThird:
-            apply(layout: .leftThird, to: window)
+            apply(layout: heldSpan(from: 0, rows: false) ?? .leftThird, to: window)
         case .middleThird:
-            apply(layout: .middleThird, to: window)
+            apply(layout: heldSpan(from: 1, rows: false) ?? .middleThird, to: window)
         case .rightThird:
-            apply(layout: .rightThird, to: window)
+            apply(layout: heldSpan(from: 2, rows: false) ?? .rightThird, to: window)
         case .topThird:
-            apply(layout: .topThird, to: window)
+            apply(layout: heldSpan(from: 0, rows: true) ?? .topThird, to: window)
         case .middleRowThird:
-            apply(layout: .middleRowThird, to: window)
+            apply(layout: heldSpan(from: 1, rows: true) ?? .middleRowThird, to: window)
         case .bottomThird:
-            apply(layout: .bottomThird, to: window)
+            apply(layout: heldSpan(from: 2, rows: true) ?? .bottomThird, to: window)
         case .leftHalf:
             apply(layout: .leftHalf, to: window)
         case .rightHalf:
@@ -146,6 +147,18 @@ final class ModeController {
             }
         }
         resetIdleTimer()
+    }
+
+    /// The thirds between this digit and any other digit still held down, if one is.
+    private func heldSpan(from third: Int, rows: Bool) -> Layout? {
+        // Read live key state rather than tracking releases, so a missed release can never leave a digit stuck.
+        let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3]
+        let held = digits.indices.filter {
+            $0 != third && CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(digits[$0]))
+        }
+        guard let low = held.min(), let high = held.max() else { return nil }
+        let thirds = min(third, low)...max(third, high)
+        return rows ? .rows(thirds) : .columns(thirds)
     }
 
     private func crossing(for layout: Layout) -> (dx: Int, dy: Int, landing: Layout)? {

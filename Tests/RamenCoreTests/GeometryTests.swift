@@ -51,6 +51,29 @@ struct GeometryTests {
         #expect(top.height + middle.height + bottom.height == visible.height)
     }
 
+    @Test("Spanned thirds share edges with the single thirds")
+    func spannedThirdsMatchThirds() {
+        for width in [1441, 1511, 1729, 1001] {
+            let visible = CGRect(x: 1440, y: 25, width: CGFloat(width), height: 955)
+            let left = frame(for: .leftThird, in: visible)
+            let middle = frame(for: .middleThird, in: visible)
+            let right = frame(for: .rightThird, in: visible)
+
+            #expect(frame(for: .columns(0...1), in: visible) == left.union(middle))
+            #expect(frame(for: .columns(1...2), in: visible) == middle.union(right))
+            #expect(frame(for: .columns(0...2), in: visible) == visible)
+            #expect(frame(for: .columns(1...1), in: visible) == middle)
+        }
+
+        let visible = CGRect(x: 0, y: 37, width: 1512, height: 947)
+        let top = frame(for: .topThird, in: visible)
+        let middle = frame(for: .middleRowThird, in: visible)
+        let bottom = frame(for: .bottomThird, in: visible)
+
+        #expect(frame(for: .rows(0...1), in: visible) == top.union(middle))
+        #expect(frame(for: .rows(1...2), in: visible) == middle.union(bottom))
+    }
+
     @Test("flipY matches known values and is its own inverse")
     func flipYKnownAndRoundTrip() {
         let primaryHeight: CGFloat = 1080

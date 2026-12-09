@@ -29,6 +29,9 @@ public enum Layout: Equatable, Sendable {
     case topHalf
     case bottomHalf
     case fill
+    /// Adjacent thirds spanned together, numbered 0...2 from the left or top.
+    case columns(ClosedRange<Int>)
+    case rows(ClosedRange<Int>)
 
     public var unitRect: UnitRect {
         switch self {
@@ -54,6 +57,10 @@ public enum Layout: Equatable, Sendable {
             return UnitRect(x: 0, y: 0.5, width: 1, height: 0.5)
         case .fill:
             return UnitRect(x: 0, y: 0, width: 1, height: 1)
+        case .columns(let thirds):
+            return UnitRect(x: CGFloat(thirds.lowerBound) / 3.0, y: 0, width: CGFloat(thirds.count) / 3.0, height: 1)
+        case .rows(let thirds):
+            return UnitRect(x: 0, y: CGFloat(thirds.lowerBound) / 3.0, width: 1, height: CGFloat(thirds.count) / 3.0)
         }
     }
 }
