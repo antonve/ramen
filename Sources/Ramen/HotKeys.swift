@@ -59,12 +59,12 @@ enum HotKeyAction: UInt32 {
 final class HotKeyManager {
     private static let signature: OSType = 0x52414D4E // "RAMN"
 
-    private let onAction: (HotKeyAction) -> Void
+    private let onAction: (HotKeyAction, _ pressed: Bool) -> Void
     private var eventHandlerRef: EventHandlerRef?
     private var toggleHotKeyRef: EventHotKeyRef?
     private var modeHotKeyRefs: [EventHotKeyRef] = []
 
-    init(onAction: @escaping (HotKeyAction) -> Void) {
+    init(onAction: @escaping (HotKeyAction, _ pressed: Bool) -> Void) {
         self.onAction = onAction
         installHandler()
         toggleHotKeyRef = register(.toggleMode)
@@ -87,10 +87,10 @@ final class HotKeyManager {
     }
 
     private func installHandler() {
-        var eventSpec = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard),
-            eventKind: UInt32(kEventHotKeyPressed)
-        )
+        var eventSpecs = [
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
+        ]
         let userData = Unmanaged.passUnretained(self).toOpaque()
         let status = InstallEventHandler(
             GetApplicationEventTarget(),
@@ -101,8 +101,8 @@ final class HotKeyManager {
                 let manager = Unmanaged<HotKeyManager>.fromOpaque(userData).takeUnretainedValue()
                 return manager.handle(event: event)
             },
-            1,
-            &eventSpec,
+            eventSpecs.count,
+            &eventSpecs,
             userData,
             &eventHandlerRef
         )
@@ -146,7 +146,7 @@ final class HotKeyManager {
               let action = HotKeyAction(rawValue: hotKeyID.id) else {
             return OSStatus(eventNotHandledErr)
         }
-        onAction(action)
+        onAction(action, GetEventKind(event) == UInt32(kEventHotKeyPressed))
         return noErr
     }
 }

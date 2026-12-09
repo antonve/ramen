@@ -14,6 +14,7 @@ Press **`⌥⌘E`** to enter ramen mode for the focused window. Chain as many mo
 |---|---|---|
 | `1` `2` `3` | Left / middle / right third (full height) | Stays open (resets 3 s timer) |
 | `⇧1` `⇧2` `⇧3` | Top / middle / bottom third (full width) | Stays open (resets 3 s timer) |
+| Hold a digit, press another (e.g. `2`+`3`, `⇧2`+`⇧3`) | Span the thirds between them | Stays open (resets 3 s timer) |
 | `⌘←` `⌘→` `⌘↑` `⌘↓` | Left / right / top / bottom half (pressing it again moves to the adjacent display) | Stays open (resets 3 s timer) |
 | `Space` or `Tab` | Fill usable screen | Stays open (resets 3 s timer) |
 | `←` `→` `↑` `↓` | Nudge by one cell of a 6×4 grid (pushing past the edge moves to the adjacent display) | Stays open (resets 3 s timer) |

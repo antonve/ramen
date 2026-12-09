@@ -13,14 +13,20 @@ final class ModeController {
     private var originalFrames: [AXUIElement: CGRect] = [:]
     // Where each window settled after its last layout; apps that snap their size (Terminal) miss the exact target.
     private var placed: [AXUIElement: (layout: Layout, frame: CGRect)] = [:]
+    // Digits (0...2) pressed and not yet released, from the ordered hotkey events; a slow resize can't reorder them.
+    private var heldThirds: Set<Int> = []
 
     func start() {
-        hotKeys = HotKeyManager { [weak self] action in
-            self?.handle(action)
+        hotKeys = HotKeyManager { [weak self] action, pressed in
+            self?.handle(action, pressed: pressed)
         }
     }
 
-    private func handle(_ action: HotKeyAction) {
+    private func handle(_ action: HotKeyAction, pressed: Bool) {
+        if !pressed {
+            if let third = Self.third(of: action) { heldThirds.remove(third) }
+            return
+        }
         NSLog("Ramen: hotkey %@", String(describing: action))
 
         if action == .toggleMode {
@@ -45,17 +51,17 @@ final class ModeController {
             }
             exitMode(reason: "restore")
         case .leftThird:
-            apply(layout: .leftThird, to: window)
+            apply(layout: heldSpan(from: 0, rows: false) ?? .leftThird, to: window)
         case .middleThird:
-            apply(layout: .middleThird, to: window)
+            apply(layout: heldSpan(from: 1, rows: false) ?? .middleThird, to: window)
         case .rightThird:
-            apply(layout: .rightThird, to: window)
+            apply(layout: heldSpan(from: 2, rows: false) ?? .rightThird, to: window)
         case .topThird:
-            apply(layout: .topThird, to: window)
+            apply(layout: heldSpan(from: 0, rows: true) ?? .topThird, to: window)
         case .middleRowThird:
-            apply(layout: .middleRowThird, to: window)
+            apply(layout: heldSpan(from: 1, rows: true) ?? .middleRowThird, to: window)
         case .bottomThird:
-            apply(layout: .bottomThird, to: window)
+            apply(layout: heldSpan(from: 2, rows: true) ?? .bottomThird, to: window)
         case .leftHalf:
             apply(layout: .leftHalf, to: window)
         case .rightHalf:
@@ -98,6 +104,7 @@ final class ModeController {
     }
 
     private func exitMode(reason: String) {
+        heldThirds.removeAll()
         idleTimer?.invalidate()
         idleTimer = nil
         activeWindow = nil
@@ -146,6 +153,24 @@ final class ModeController {
             }
         }
         resetIdleTimer()
+    }
+
+    /// The thirds between this digit and any other digit still held down, if one is.
+    private func heldSpan(from third: Int, rows: Bool) -> Layout? {
+        let held = heldThirds.subtracting([third])
+        heldThirds.insert(third)
+        guard let low = held.min(), let high = held.max() else { return nil }
+        let thirds = min(third, low)...max(third, high)
+        return rows ? .rows(thirds) : .columns(thirds)
+    }
+
+    private static func third(of action: HotKeyAction) -> Int? {
+        switch action {
+        case .leftThird, .topThird: return 0
+        case .middleThird, .middleRowThird: return 1
+        case .rightThird, .bottomThird: return 2
+        default: return nil
+        }
     }
 
     private func crossing(for layout: Layout) -> (dx: Int, dy: Int, landing: Layout)? {
