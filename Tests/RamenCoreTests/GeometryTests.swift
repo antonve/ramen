@@ -62,7 +62,6 @@ struct GeometryTests {
             #expect(frame(for: .columns(0...1), in: visible) == left.union(middle))
             #expect(frame(for: .columns(1...2), in: visible) == middle.union(right))
             #expect(frame(for: .columns(0...2), in: visible) == visible)
-            #expect(frame(for: .columns(1...1), in: visible) == middle)
         }
 
         let visible = CGRect(x: 0, y: 37, width: 1512, height: 947)

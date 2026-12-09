@@ -1,5 +1,4 @@
 import AppKit
-import Carbon
 import ApplicationServices
 import RamenCore
 
@@ -14,14 +13,20 @@ final class ModeController {
     private var originalFrames: [AXUIElement: CGRect] = [:]
     // Where each window settled after its last layout; apps that snap their size (Terminal) miss the exact target.
     private var placed: [AXUIElement: (layout: Layout, frame: CGRect)] = [:]
+    // Digits (0...2) pressed and not yet released, from the ordered hotkey events; a slow resize can't reorder them.
+    private var heldThirds: Set<Int> = []
 
     func start() {
-        hotKeys = HotKeyManager { [weak self] action in
-            self?.handle(action)
+        hotKeys = HotKeyManager { [weak self] action, pressed in
+            self?.handle(action, pressed: pressed)
         }
     }
 
-    private func handle(_ action: HotKeyAction) {
+    private func handle(_ action: HotKeyAction, pressed: Bool) {
+        if !pressed {
+            if let third = Self.third(of: action) { heldThirds.remove(third) }
+            return
+        }
         NSLog("Ramen: hotkey %@", String(describing: action))
 
         if action == .toggleMode {
@@ -99,6 +104,7 @@ final class ModeController {
     }
 
     private func exitMode(reason: String) {
+        heldThirds.removeAll()
         idleTimer?.invalidate()
         idleTimer = nil
         activeWindow = nil
@@ -151,14 +157,20 @@ final class ModeController {
 
     /// The thirds between this digit and any other digit still held down, if one is.
     private func heldSpan(from third: Int, rows: Bool) -> Layout? {
-        // Read live key state rather than tracking releases, so a missed release can never leave a digit stuck.
-        let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3]
-        let held = digits.indices.filter {
-            $0 != third && CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(digits[$0]))
-        }
+        let held = heldThirds.subtracting([third])
+        heldThirds.insert(third)
         guard let low = held.min(), let high = held.max() else { return nil }
         let thirds = min(third, low)...max(third, high)
         return rows ? .rows(thirds) : .columns(thirds)
+    }
+
+    private static func third(of action: HotKeyAction) -> Int? {
+        switch action {
+        case .leftThird, .topThird: return 0
+        case .middleThird, .middleRowThird: return 1
+        case .rightThird, .bottomThird: return 2
+        default: return nil
+        }
     }
 
     private func crossing(for layout: Layout) -> (dx: Int, dy: Int, landing: Layout)? {
